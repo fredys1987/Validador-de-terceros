@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsultaID — Domina DIAN</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--bg:#0a0c10;--surface:#111318;--surface2:#181b22;--border:#232730;--accent:#00e5a0;--accent2:#0099ff;--text:#e8eaf0;--text2:#8a8fa8;--text3:#555a70;--ok:#00e5a0;--err:#ff5c5c;--warn:#ffb547;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 22px 80px;}
+  header{padding:40px 0 44px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid var(--border);margin-bottom:36px;flex-wrap:wrap;}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:2.1rem;letter-spacing:-1px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .logo-sub{font-size:.66rem;color:var(--text3);letter-spacing:3px;text-transform:uppercase;margin-top:5px;}
+  .env-badge{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;font-size:.7rem;letter-spacing:1px;font-weight:600;cursor:pointer;border:1px solid;transition:all .2s;user-select:none;}
+  .env-uat{background:rgba(255,181,71,.1);border-color:rgba(255,181,71,.3);color:var(--warn);}
+  .env-prod{background:rgba(0,229,160,.1);border-color:rgba(0,229,160,.3);color:var(--ok);}
+  .sdot{width:7px;height:7px;border-radius:50%;animation:pulse 2s infinite;}
+  .sdot-w{background:var(--warn);}.sdot-g{background:var(--ok);}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px 28px;margin-bottom:18px;}
+  .ct{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;color:var(--text2);text-transform:uppercase;letter-spacing:2px;margin-bottom:18px;display:flex;align-items:center;gap:9px;}
+  .ct::before{content:'';display:block;width:4px;height:13px;background:var(--accent);border-radius:2px;}
+  .ct-b::before{background:var(--accent2);}
+  .irow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+  .iw{flex:1;min-width:130px;}
+  .il{font-size:.65rem;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;display:block;}
+  .sel,.inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:.91rem;padding:11px 15px;outline:none;transition:all .2s;appearance:none;}
+  .sel:focus,.inp:focus{border-color:var(--accent);background:rgba(0,229,160,.04);box-shadow:0 0 0 3px rgba(0,229,160,.08);}
+  .sel{cursor:pointer;padding-right:32px;}
+  .sw{position:relative;}.sw::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;font-size:.73rem;}
+  .btn{font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;letter-spacing:1px;text-transform:uppercase;padding:11px 24px;border:none;border-radius:10px;cursor:pointer;transition:all .2s;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;}
+  .btn-g{background:linear-gradient(135deg,var(--accent),#00c87a);color:#000;}
+  .btn-g:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,229,160,.25);}
+  .btn-g:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn-b{background:linear-gradient(135deg,var(--accent2),#0077cc);color:#fff;}
+  .btn-b:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,153,255,.25);}
+  .btn-b:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn-s{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+  .btn-s:hover{color:var(--text);border-color:var(--text3);}
+  .tok-box{display:flex;align-items:center;gap:7px;font-size:.72rem;padding:6px 11px;border-radius:8px;margin-top:8px;width:fit-content;}
+  .tok-ok{background:rgba(0,229,160,.08);color:var(--ok);border:1px solid rgba(0,229,160,.2);}
+  .tok-err{background:rgba(255,92,92,.08);color:var(--err);border:1px solid rgba(255,92,92,.2);}
+  .tok-none{background:rgba(255,181,71,.08);color:var(--warn);border:1px solid rgba(255,181,71,.2);}
+  .tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;width:fit-content;margin-bottom:26px;}
+  .tab{font-family:'Syne',sans-serif;font-weight:600;font-size:.79rem;letter-spacing:.5px;padding:9px 21px;border-radius:8px;border:none;background:transparent;color:var(--text3);cursor:pointer;transition:all .2s;}
+  .tab:hover{color:var(--text);}.tab.active{background:var(--surface2);color:var(--accent);border:1px solid var(--border);}
+  .panel{display:none;animation:fi .3s ease;}.panel.active{display:block;}
+  @keyframes fi{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  .rbox{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:18px;}
+  .rhdr{background:var(--surface2);padding:11px 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+  .rst{display:flex;align-items:center;gap:7px;font-size:.71rem;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;}
+  .rst-ok{color:var(--ok);}.rst-no{color:var(--err);}
+  .rid{font-size:.67rem;color:var(--text3);}
+  .rbody{padding:20px;}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:17px;}
+  .rf{display:flex;flex-direction:column;gap:3px;}
+  .fl{font-size:.61rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;}
+  .fv{font-size:.87rem;color:var(--text);font-weight:500;}
+  .fvh{color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;}
+  .empty{text-align:center;padding:40px 20px;color:var(--text3);}
+  .empty .ei{font-size:2.2rem;margin-bottom:10px;opacity:.35;}
+  .empty p{font-size:.78rem;letter-spacing:1px;}
+  .upz{border:2px dashed var(--border);border-radius:14px;padding:46px 26px;text-align:center;cursor:pointer;transition:all .25s;position:relative;}
+  .upz:hover,.upz.dov{border-color:var(--accent);background:rgba(0,229,160,.04);}
+  .upz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+  .up-ic{font-size:2.3rem;margin-bottom:11px;opacity:.5;}
+  .up-t{font-family:'Syne',sans-serif;font-weight:700;font-size:.98rem;color:var(--text);margin-bottom:5px;}
+  .up-s{font-size:.73rem;color:var(--text3);line-height:1.7;}
+  .up-a{color:var(--accent);}
+  .finfo{background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.2);border-radius:9px;padding:11px 15px;display:flex;align-items:center;justify-content:space-between;margin-top:11px;}
+  .fn{display:flex;align-items:center;gap:8px;font-size:.79rem;color:var(--accent);}
+  .fcl{background:none;border:none;color:var(--text3);cursor:pointer;font-size:.9rem;padding:3px;transition:color .2s;}
+  .fcl:hover{color:var(--err);}
+  .pbw{background:var(--surface2);border-radius:100px;height:5px;overflow:hidden;margin:12px 0 6px;}
+  .pb{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:100px;width:0%;transition:width .3s ease;}
+  .ptxt{font-size:.68rem;color:var(--text3);display:flex;justify-content:space-between;}
+  .twrap{overflow-x:auto;margin-top:18px;border-radius:11px;border:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;font-size:.78rem;}
+  thead tr{background:var(--surface2);border-bottom:1px solid var(--border);}
+  th{text-align:left;padding:10px 13px;font-size:.61rem;color:var(--text3);text-transform:uppercase;letter-spacing:2px;font-weight:500;white-space:nowrap;}
+  td{padding:10px 13px;border-bottom:1px solid rgba(35,39,48,.5);color:var(--text2);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(255,255,255,.02);}
+  .bdg{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:100px;font-size:.64rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+  .bdg-ok{background:rgba(0,229,160,.12);color:var(--ok);}
+  .bdg-no{background:rgba(255,92,92,.12);color:var(--err);}
+  .bdg-nd{background:rgba(255,181,71,.12);color:var(--warn);}
+  .srow{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:14px;}
+  .sp{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:.7rem;}
+  .sn{font-family:'Syne',sans-serif;font-weight:700;font-size:.98rem;}
+  .sn-g{color:var(--ok);}.sn-r{color:var(--err);}.sn-b{color:var(--accent2);}
+  .bact{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:7px;}
+  .mg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  .spin{width:14px;height:14px;border:2px solid rgba(0,229,160,.2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:middle;}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .twc{position:fixed;bottom:20px;right:20px;z-index:100;display:flex;flex-direction:column;gap:6px;}
+  .toast{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 15px;font-size:.76rem;color:var(--text);animation:si .3s ease;max-width:300px;}
+  @keyframes si{from{opacity:0;transform:translateX(13px)}to{opacity:1;transform:translateX(0)}}
+  .ialert{display:flex;gap:8px;align-items:flex-start;background:rgba(0,153,255,.06);border:1px solid rgba(0,153,255,.2);border-radius:9px;padding:11px 14px;font-size:.74rem;color:var(--accent2);line-height:1.65;margin-top:11px;}
+  .walert{display:flex;gap:8px;align-items:flex-start;background:rgba(255,181,71,.06);border:1px solid rgba(255,181,71,.2);border-radius:9px;padding:11px 14px;font-size:.74rem;color:var(--warn);line-height:1.65;margin-bottom:14px;}
+  code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;font-size:.84em;}
+  @media(max-width:680px){header{flex-direction:column;align-items:flex-start}.irow{flex-direction:column}.logo{font-size:1.7rem}.mg2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="logo">ConsultaID</div>
+    <div class="logo-sub">API Domina Digital · Información DIAN</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="env-badge env-uat" id="env-badge" onclick="toggleEnv()">
+      <div class="sdot sdot-w" id="env-dot"></div>
+      <span id="env-lbl">UAT · Pruebas</span>
+    </div>
+  </div>
+</header>
+
+<!-- CONFIG JWT -->
+<div class="card">
+  <div class="ct ct-b">Autenticación JWT — Domina Digital</div>
+  <div class="irow">
+    <div class="iw" style="max-width:260px">
+      <label class="il">NIT del emisor (con dígito verificador)</label>
+      <input type="text" class="inp" id="cfg-nit" placeholder="Ej: 900123456-1" oninput="tokenInvalidado()">
+    </div>
+    <div class="iw">
+      <label class="il">Token JWT (generado automáticamente)</label>
+      <input type="text" class="inp" id="cfg-token" readonly placeholder="Clic en Generar Token..." style="color:var(--text3);font-size:.75rem">
+    </div>
+    <div>
+      <button class="btn btn-b" id="btn-gt" onclick="generarToken()">
+        <span id="gt-ic">⚡</span> Generar Token
+      </button>
+    </div>
+  </div>
+  <div id="tok-st" class="tok-box tok-none">⚠ Configura el NIT y genera el token para comenzar</div>
+  <div class="ialert">ℹ️ &nbsp;<span>Servidor proxy local activo en <code>localhost:3000</code> — las llamadas a Domina Digital se hacen desde el servidor para evitar restricciones CORS. Entorno actual: <strong id="env-txt">UAT (Pruebas)</strong>.</span></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="swTab('individual')">⊡ &nbsp;Consulta Individual</button>
+  <button class="tab" onclick="swTab('masiva')">⊞ &nbsp;Consulta Masiva Excel</button>
+</div>
+
+<!-- INDIVIDUAL -->
+<div id="p-individual" class="panel active">
+  <div class="card">
+    <div class="ct">Consultar Documento en DIAN</div>
+    <div class="irow">
+      <div class="iw" style="max-width:265px">
+        <label class="il">Tipo de documento</label>
+        <div class="sw">
+          <select class="sel" id="tipo-doc">
+            <option value="CEDULA_CIUDADANIA">CC — Cédula de Ciudadanía</option>
+            <option value="NIT">NIT — Empresa / Jurídica</option>
+            <option value="CEDULA_EXTRANJERIA">CE — Cédula de Extranjería</option>
+            <option value="TARJETA_IDENTIDAD">TI — Tarjeta de Identidad</option>
+            <option value="TARJETA_EXTRANJERIA">TE — Tarjeta de Extranjería</option>
+            <option value="PASAPORTE">PP — Pasaporte</option>
+            <option value="PEP">PEP — Permiso Especial Permanencia</option>
+            <option value="PPT">PPT — Permiso Protección Temporal</option>
+            <option value="NUIP">NUIP</option>
+            <option value="NIT_OTRO_PAIS">NIT Otro País</option>
+            <option value="DOC_ID_EXTRANJERO">Doc. ID Extranjero</option>
+          </select>
+        </div>
+      </div>
+      <div class="iw">
+        <label class="il">Número de documento</label>
+        <input type="text" class="inp" id="num-doc" placeholder="Ej: 1012345678" onkeydown="if(event.key==='Enter') buscar()">
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="btn btn-g" id="btn-buscar" onclick="buscar()">
+          <span id="bi">⌕</span> Consultar
+        </button>
+      </div>
+    </div>
+  </div>
+  <div id="res-ind">
+    <div class="empty"><div class="ei">◎</div><p>Genera el token y consulta un documento para ver el resultado</p></div>
+  </div>
+</div>
+
+<!-- MASIVA -->
+<div id="p-masiva" class="panel">
+  <div class="card">
+    <div class="ct">Carga Masiva desde Excel</div>
+    <div class="walert">⚠️ &nbsp;Asegúrate de haber generado el Token JWT antes de procesar. Usa un delay de 300ms+ entre consultas para no sobrecargar el servicio.</div>
+
+    <div class="upz" id="upz" ondragover="dov(event)" ondragleave="dlv(event)" ondrop="ddf(event)">
+      <input type="file" id="fi" accept=".xlsx,.xls,.csv" onchange="fsel(event)">
+      <div class="up-ic">📊</div>
+      <div class="up-t">Arrastra tu archivo aquí</div>
+      <div class="up-s">o <span class="up-a">haz click para seleccionar</span><br>Formatos: <strong>.xlsx</strong> · <strong>.xls</strong> · <strong>.csv</strong></div>
+    </div>
+
+    <div id="fib" style="display:none">
+      <div class="finfo">
+        <div class="fn"><span>📄</span><span id="fn-txt"></span></div>
+        <button class="fcl" onclick="clearFile()">✕</button>
+      </div>
+      <div id="mapsec" style="display:none;margin-top:18px">
+        <div class="ct">Mapeo de Columnas</div>
+
+        <!-- TOGGLE ENCABEZADO -->
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.8rem;color:var(--text2);">
+            <input type="checkbox" id="chk-header" checked onchange="recargarArchivo()" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer;">
+            La primera fila del archivo es un <strong style="color:var(--text)">encabezado</strong> (títulos de columnas)
+          </label>
+          <span id="preview-count" style="margin-left:auto;font-size:.72rem;color:var(--accent);font-weight:600;"></span>
+        </div>
+
+        <!-- VISTA PREVIA PRIMERAS FILAS -->
+        <div id="preview-box" style="display:none;margin-bottom:14px;">
+          <div style="font-size:.65rem;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">Vista previa — primeras 3 filas que se procesarán</div>
+          <div style="overflow-x:auto;border-radius:8px;border:1px solid var(--border);">
+            <table style="font-size:.75rem;"><thead><tr id="prev-head" style="background:var(--surface2);"></tr></thead><tbody id="prev-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="mg2">
+          <div>
+            <label class="il">Columna con número de documento *</label>
+            <div class="sw"><select class="sel" id="col-doc"></select></div>
+          </div>
+          <div>
+            <label class="il">Columna con tipo de documento (opcional)</label>
+            <div class="sw"><select class="sel" id="col-tipo"><option value="">— Usar tipo por defecto —</option></select></div>
+          </div>
+        </div>
+        <div class="irow" style="gap:12px">
+          <div style="max-width:300px">
+            <label class="il">Tipo de documento por defecto</label>
+            <div class="sw">
+              <select class="sel" id="tipo-def">
+                <option value="AUTO">🔍 Auto-detectar (CC → NIT → CE)</option>
+                <option value="CEDULA_CIUDADANIA">CC — Cédula de Ciudadanía</option>
+                <option value="NIT">NIT</option>
+                <option value="CEDULA_EXTRANJERIA">CE</option>
+                <option value="TARJETA_IDENTIDAD">TI</option>
+                <option value="PASAPORTE">PP — Pasaporte</option>
+                <option value="PEP">PEP</option>
+                <option value="PPT">PPT</option>
+                <option value="NUIP">NUIP</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="il">Delay entre consultas (ms)</label>
+            <input type="number" class="inp" id="cfg-delay" value="350" min="100" max="5000" style="width:120px">
+          </div>
+        </div>
+        <!-- Nota auto-detectar -->
+        <div id="nota-auto" style="display:flex;gap:8px;align-items:flex-start;background:rgba(0,229,160,.05);border:1px solid rgba(0,229,160,.15);border-radius:9px;padding:10px 14px;font-size:.73rem;color:var(--text2);line-height:1.6;margin-top:10px;">
+          🔍 &nbsp;<span>Modo <strong style="color:var(--accent)">Auto-detectar</strong>: por cada número intentará primero <strong>CC</strong>, luego <strong>NIT</strong>, luego <strong>CE</strong> hasta encontrar datos. Usa el doble o triple de consultas pero no necesitas saber el tipo de antemano.</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-g" id="btn-proc" onclick="procesarMasiva()" disabled>▶ &nbsp;Procesar Consultas</button>
+        <button class="btn btn-s" id="btn-stop" onclick="detener=true" style="display:none">⏹ Detener</button>
+        <button class="btn btn-s" onclick="clearFile()">Cambiar Archivo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="prog-sec" style="display:none">
+    <div class="card">
+      <div class="ct">Procesando consultas</div>
+      <div class="pbw"><div class="pb" id="pb"></div></div>
+      <div class="ptxt"><span id="p-lbl">0 de 0</span><span id="p-pct">0%</span></div>
+    </div>
+  </div>
+
+  <div id="bulk-res" style="display:none">
+    <div class="card">
+      <div class="ct">Resultados</div>
+      <div class="srow" id="srow"></div>
+      <div class="bact">
+        <button class="btn btn-g" onclick="expXls()">⬇ Exportar Excel</button>
+        <button class="btn btn-s" onclick="expCsv()">⬇ Exportar CSV</button>
+        <button class="btn btn-s" onclick="clearFile()">Nueva Consulta</button>
+      </div>
+      <div class="twrap">
+        <table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="twc" id="twc"></div>
+
+<script>
+// ── Estado ─────────────────────────────────────────────────────────────
+let jwt='', env='uat', wbData=null, cols=[], results=[], proc=false, detener=false;
+
+const TMAP={
+  CC:'CEDULA_CIUDADANIA',NIT:'NIT',CE:'CEDULA_EXTRANJERIA',TI:'TARJETA_IDENTIDAD',
+  TE:'TARJETA_EXTRANJERIA',PP:'PASAPORTE',PEP:'PEP',PPT:'PPT',NUIP:'NUIP',
+  CEDULA_CIUDADANIA:'CEDULA_CIUDADANIA',CEDULA_EXTRANJERIA:'CEDULA_EXTRANJERIA',
+  TARJETA_IDENTIDAD:'TARJETA_IDENTIDAD',TARJETA_EXTRANJERIA:'TARJETA_EXTRANJERIA',
+  PASAPORTE:'PASAPORTE',NIT_OTRO_PAIS:'NIT_OTRO_PAIS',DOC_ID_EXTRANJERO:'DOC_ID_EXTRANJERO'
+};
+
+// ── Entorno ─────────────────────────────────────────────────────────────
+function toggleEnv(){
+  env = env==='uat'?'prod':'uat';
+  document.getElementById('env-badge').className='env-badge '+(env==='prod'?'env-prod':'env-uat');
+  document.getElementById('env-dot').className='sdot '+(env==='prod'?'sdot-g':'sdot-w');
+  document.getElementById('env-lbl').textContent=env==='prod'?'PROD · Producción':'UAT · Pruebas';
+  document.getElementById('env-txt').textContent=env==='prod'?'Producción':'UAT (Pruebas)';
+  tokenInvalidado();
+  toast('Entorno → '+(env==='prod'?'PRODUCCIÓN':'PRUEBAS')+'. Regenera el token.','warn');
+}
+
+// ── Token ────────────────────────────────────────────────────────────────
+function tokenInvalidado(){ jwt=''; document.getElementById('cfg-token').value=''; setTok('none'); }
+
+function setTok(s,msg){
+  const b=document.getElementById('tok-st');
+  b.className='tok-box '+(s==='ok'?'tok-ok':s==='err'?'tok-err':'tok-none');
+  b.textContent=s==='ok'?'✓ Token generado — listo para consultar':s==='err'?'✕ '+(msg||'Error'):' ⚠ Configura el NIT y genera el token';
+}
+
+async function generarToken(){
+  const nit=document.getElementById('cfg-nit').value.trim();
+  if(!nit){toast('⚠ Ingresa el NIT del emisor','warn');return;}
+  const btn=document.getElementById('btn-gt');
+  btn.disabled=true; document.getElementById('gt-ic').innerHTML='<span class="spin"></span>';
+  setTok('none');
+  try{
+    // Llama al PROXY local — evita CORS
+    const r=await fetch(`/proxy/token?nit=${encodeURIComponent(nit)}&env=${env}`);
+    const d=await r.json();
+    if(d.codigo==='EXITOSO'&&d.token){
+      jwt=d.token;
+      document.getElementById('cfg-token').value=jwt.substring(0,52)+'...';
+      setTok('ok'); toast('✓ Token JWT generado correctamente');
+    } else { throw new Error(d.mensaje||'La API devolvió ERROR o token vacío'); }
+  }catch(e){ setTok('err',e.message); toast('✕ '+e.message,'err'); }
+  btn.disabled=false; document.getElementById('gt-ic').textContent='⚡';
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────
+function swTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(i===0)===(t==='individual')));
+  document.getElementById('p-individual').classList.toggle('active',t==='individual');
+  document.getElementById('p-masiva').classList.toggle('active',t==='masiva');
+}
+
+// ── Consulta individual ───────────────────────────────────────────────────
+async function buscar(){
+  if(!jwt){toast('⚠ Primero genera el Token JWT','warn');return;}
+  const tipo=document.getElementById('tipo-doc').value;
+  const num=document.getElementById('num-doc').value.trim();
+  if(!num){toast('⚠ Ingresa el número de documento','warn');return;}
+  const btn=document.getElementById('btn-buscar');
+  btn.disabled=true; document.getElementById('bi').innerHTML='<span class="spin"></span>';
+  const c=document.getElementById('res-ind');
+  c.innerHTML=`<div class="rbox"><div class="rhdr"><div class="rst"><span class="spin"></span>&nbsp;Consultando DIAN...</div><div class="rid">${tipo} · ${num}</div></div><div class="rbody"><div class="empty"><p>Conectando con la API de Domina...</p></div></div></div>`;
+  try{
+    const data=await callAPI(tipo,num);
+    renderInd(data,tipo,num);
+  }catch(e){
+    c.innerHTML=`<div class="rbox"><div class="rhdr"><div class="rst rst-no">✕ Error</div><div class="rid">${tipo} · ${num}</div></div><div class="rbody"><div class="empty"><p>${e.message}</p></div></div></div>`;
+  }
+  btn.disabled=false; document.getElementById('bi').textContent='⌕';
+}
+
+function renderInd(data,tipo,num){
+  const c=document.getElementById('res-ind');
+  const enc=data?.Estado==='Datos obtenidos';
+  const dt=data?.['Datos del adquiriente: ']||{};
+  const nom=dt['Nombre o Razon social']||'';
+  const email=dt['Correo electronico']||'';
+  if(!enc||(!nom&&!email)){
+    c.innerHTML=`<div class="rbox"><div class="rhdr"><div class="rst rst-no">✗ Datos no encontrados en DIAN</div><div class="rid">${tipo} · ${num}</div></div><div class="rbody"><div class="empty"><div class="ei" style="opacity:.4">⊘</div><p>No hay información registrada en la DIAN para este documento</p></div></div></div>`;
+    return;
+  }
+  c.innerHTML=`<div class="rbox">
+    <div class="rhdr"><div class="rst rst-ok">✓ Datos obtenidos</div><div class="rid">${tipo} · ${num}</div></div>
+    <div class="rbody"><div class="rgrid">
+      <div class="rf"><span class="fl">Tipo documento</span><span class="fv">${tipo}</span></div>
+      <div class="rf"><span class="fl">Número documento</span><span class="fv">${num}</span></div>
+      ${nom?`<div class="rf"><span class="fl">Nombre / Razón Social</span><span class="fv fvh">${nom}</span></div>`:''}
+      ${email?`<div class="rf"><span class="fl">Correo Electrónico</span><span class="fv">${email}</span></div>`:''}
+      <div class="rf"><span class="fl">Fuente</span><span class="fv" style="color:var(--text3)">DIAN vía Domina (${env.toUpperCase()})</span></div>
+    </div></div>
+  </div>`;
+}
+
+// ── Llamada a la API via PROXY local ────────────────────────────────────
+async function callAPI(tipoRaw,numero){
+  const nit=document.getElementById('cfg-nit').value.trim();
+  if(!nit) throw new Error('NIT del emisor no configurado');
+  if(!jwt)  throw new Error('Token JWT no generado');
+  const tipo=TMAP[tipoRaw?.toUpperCase?.()]||TMAP[tipoRaw]||tipoRaw;
+  // Llama al PROXY — no directamente a Domina
+  const r=await fetch(`/proxy/consulta?nit=${encodeURIComponent(nit)}&env=${env}`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tipoIdentificacion:tipo,numeroIdentificacion:String(numero).trim(),token:jwt})
+  });
+  const data=await r.json();
+  if(data?.estado?.codigo==='ERROR'){
+    const msg=data.estado?.errores?.join(', ')||data.estado?.descripcion||'Error de validación';
+    if(msg.toLowerCase().includes('token')){jwt='';setTok('err','Token inválido. Regenera.');}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ── Carga masiva ─────────────────────────────────────────────────────────
+function dov(e){e.preventDefault();document.getElementById('upz').classList.add('dov');}
+function dlv(){document.getElementById('upz').classList.remove('dov');}
+function ddf(e){e.preventDefault();dlv();const f=e.dataTransfer.files[0];if(f)parchivo(f);}
+function fsel(e){const f=e.target.files[0];if(f)parchivo(f);}
+
+let rawData = []; // todas las filas del Excel sin procesar
+
+function parchivo(file){
+  document.getElementById('fn-txt').textContent=`${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+  document.getElementById('fib').style.display='block';
+  document.getElementById('upz').style.display='none';
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      rawData=XLSX.utils.sheet_to_json(ws,{header:1,defval:''})
+        .filter(r=>r.some(c=>String(c||'').trim()!==''));
+      if(!rawData||rawData.length<1){toast('⚠ Archivo vacío','warn');clearFile();return;}
+      document.getElementById('chk-header').checked = true; // reset a con encabezado
+      aplicarConfigArchivo();
+      document.getElementById('mapsec').style.display='block';
+      document.getElementById('btn-proc').disabled=false;
+    }catch(err){toast('✕ Error: '+err.message,'err');clearFile();}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function recargarArchivo(){
+  aplicarConfigArchivo();
+}
+
+function aplicarConfigArchivo(){
+  const tieneEncabezado = document.getElementById('chk-header').checked;
+  const totalFilas = rawData.length;
+
+  if(tieneEncabezado){
+    // Fila 0 = títulos, resto = datos
+    cols   = (rawData[0]||[]).map((c,i)=>String(c||'').trim()||`Columna ${i+1}`);
+    wbData = rawData.slice(1);
+  } else {
+    // Sin encabezado: generar nombres de columna automáticos
+    const numCols = Math.max(...rawData.map(r=>r.length));
+    cols   = Array.from({length:numCols},(_,i)=>`Columna ${i+1}`);
+    wbData = rawData; // todas las filas son datos
+  }
+
+  wbData = wbData.filter(r=>r.some(c=>String(c||'').trim()!==''));
+
+  // Actualizar selects de columna
+  const cde=document.getElementById('col-doc');
+  const cti=document.getElementById('col-tipo');
+  const prevDocCol = cde.value; // conservar selección si es posible
+  cde.innerHTML=''; cti.innerHTML='<option value="">— Usar tipo por defecto —</option>';
+  cols.forEach((col,i)=>{cde.add(new Option(col,i));cti.add(new Option(col,i));});
+
+  // Auto-detectar columna de documento
+  const ai=cols.findIndex(c=>/documento|cedula|cédula|nit|id|numero|número/i.test(c));
+  if(ai>=0) cde.value=ai;
+  else if(prevDocCol!=='' && prevDocCol < cols.length) cde.value=prevDocCol;
+
+  // Contador
+  document.getElementById('preview-count').textContent=`${wbData.length} registros a procesar`;
+
+  // Vista previa
+  renderPreview();
+  toast(`✓ ${wbData.length} registros detectados`);
+}
+
+function renderPreview(){
+  const box=document.getElementById('preview-box');
+  if(!wbData||wbData.length===0){box.style.display='none';return;}
+  box.style.display='block';
+  // Encabezado tabla preview
+  let headHtml='';
+  cols.forEach(c=>{headHtml+=`<th style="padding:7px 11px;font-size:.61rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;white-space:nowrap">${c}</th>`;});
+  document.getElementById('prev-head').innerHTML=headHtml;
+  // Primeras 3 filas
+  let bodyHtml='';
+  wbData.slice(0,3).forEach((row,ri)=>{
+    bodyHtml+='<tr>';
+    cols.forEach((_,ci)=>{
+      const val=String(row[ci]||'');
+      bodyHtml+=`<td style="padding:6px 11px;border-bottom:1px solid rgba(35,39,48,.5);color:${val?'var(--text)':'var(--text3)'}">${val||'—'}</td>`;
+    });
+    bodyHtml+='</tr>';
+  });
+  document.getElementById('prev-body').innerHTML=bodyHtml;
+}
+
+function clearFile(){
+  wbData=null;cols=[];results=[];proc=false;detener=false;rawData=[];
+  document.getElementById('fi').value='';
+  ['fib','prog-sec','bulk-res'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  document.getElementById('mapsec').style.display='none';
+  document.getElementById('upz').style.display='block';
+  document.getElementById('btn-proc').disabled=true;
+  document.getElementById('btn-stop').style.display='none';
+}
+
+// Extrae nombre y correo de la respuesta de Domina de forma robusta
+function parseDominaResp(d){
+  if(!d) return {enc:false,nom:'',email:''};
+  const enc = d.Estado==='Datos obtenidos';
+  // La clave tiene un espacio al final: "Datos del adquiriente: "
+  // Buscamos la clave de forma flexible
+  let dt = {};
+  for(const k of Object.keys(d)){
+    if(k.toLowerCase().includes('datos del adquiriente')) { dt=d[k]||{}; break; }
+  }
+  const nom   = dt['Nombre o Razon social'] || dt['Nombre o Razón social'] || dt['nombre'] || '';
+  const email = dt['Correo electronico']    || dt['Correo electrónico']    || dt['correo'] || '';
+  return {enc, nom, email};
+}
+
+async function procesarMasiva(){
+  if(!jwt){toast('⚠ Primero genera el Token JWT','warn');return;}
+  if(!wbData||proc)return;
+  const colDoc=parseInt(document.getElementById('col-doc').value);
+  const colTipo=document.getElementById('col-tipo').value;
+  const tipoDef=document.getElementById('tipo-def').value;
+  const delay=parseInt(document.getElementById('cfg-delay').value)||350;
+  if(isNaN(colDoc)){toast('⚠ Selecciona la columna de documento','warn');return;}
+  proc=true;detener=false;results=[];
+  document.getElementById('btn-proc').disabled=true;
+  document.getElementById('btn-stop').style.display='inline-flex';
+  document.getElementById('prog-sec').style.display='block';
+  document.getElementById('bulk-res').style.display='none';
+  const total=wbData.length;
+  for(let i=0;i<total;i++){
+    if(detener){toast(`⏹ Detenido en reg. ${i+1}`,'warn');break;}
+    const row=wbData[i];
+    const num=String(row[colDoc]||'').trim();
+    const tRaw=colTipo?(String(row[parseInt(colTipo)]||'').trim()||tipoDef):tipoDef;
+    const tipo=TMAP[tRaw?.toUpperCase?.()]||TMAP[tRaw]||tRaw;
+    const pct=Math.round(((i+1)/total)*100);
+    document.getElementById('pb').style.width=pct+'%';
+    document.getElementById('p-lbl').textContent=`${i+1} de ${total}`;
+    document.getElementById('p-pct').textContent=pct+'%';
+    // Guardar columnas originales del Excel como objeto
+    const original = {};
+    cols.forEach((c,ci) => { if(ci!==colDoc) original[c||`Col${ci+1}`]=row[ci]??''; });
+    if(!num){results.push({tipo:'—',tipoDetectado:'—',doc:'—',est:'nd',nom:'',email:'',err:'',original});continue;}
+    try{
+      let res = null;
+      let tipoFinal = tipo;
+
+      if(tipoDef === 'AUTO'){
+        // Secuencia de detección: CC → NIT → CE → TI → PPT → PEP
+        const secuencia = ['CEDULA_CIUDADANIA','NIT','CEDULA_EXTRANJERIA','TARJETA_IDENTIDAD','PPT','PEP'];
+        for(const t of secuencia){
+          if(detener) break;
+          try{
+            const d = await callAPI(t, num);
+            const parsed = parseDominaResp(d);
+            if(parsed.enc && (parsed.nom || parsed.email)){
+              res = parsed;
+              tipoFinal = t;
+              break;
+            }
+          }catch(e){ /* silenciar, probar siguiente */ }
+          await sleep(Math.min(delay, 200)); // pequeño delay entre intentos
+        }
+        if(!res) res = {enc:false, nom:'', email:''};
+      } else {
+        const d = await callAPI(tipo, num);
+        res = parseDominaResp(d);
+        tipoFinal = tipo;
+      }
+
+      console.log('[RESP]', num, tipoFinal, res);
+      results.push({
+        tipo: tipoDef==='AUTO' ? 'AUTO' : tipo,
+        tipoDetectado: tipoFinal,
+        doc: num,
+        est: (res.enc && (res.nom||res.email)) ? 'ok' : 'no',
+        nom: res.nom,
+        email: res.email,
+        err: '',
+        original
+      });
+    }catch(e){
+      results.push({tipo,tipoDetectado:'—',doc:num,est:'err',nom:'',email:'',err:e.message,original});
+    }
+    if(i<total-1)await sleep(delay);
+  }
+  proc=false;
+  document.getElementById('btn-stop').style.display='none';
+  renderBulk();
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function renderBulk(){
+  document.getElementById('prog-sec').style.display='none';
+  document.getElementById('bulk-res').style.display='block';
+  const ok=results.filter(r=>r.est==='ok').length;
+  const no=results.filter(r=>r.est==='no').length;
+  const err=results.filter(r=>r.est==='err'||r.est==='nd').length;
+  document.getElementById('srow').innerHTML=`
+    <div class="sp"><span class="sn sn-b">${results.length}</span>&nbsp;Total</div>
+    <div class="sp"><span class="sn sn-g">${ok}</span>&nbsp;Encontrados</div>
+    <div class="sp"><span class="sn sn-r">${no+err}</span>&nbsp;No encontrados/Error</div>`;
+  document.getElementById('thead').innerHTML='<th>#</th><th>Resultado</th><th>Tipo Detectado</th><th>Documento</th><th>Nombre / Razón Social</th><th>Correo Electrónico</th><th>Detalle</th>';
+  let tb='';
+  results.forEach((r,i)=>{
+    const bdg=r.est==='ok'
+      ?'<span class="bdg bdg-ok">✓ Encontrado</span>'
+      :r.est==='no'?'<span class="bdg bdg-no">✗ No encontrado</span>'
+      :'<span class="bdg bdg-nd">— Sin datos</span>';
+    // Badge de tipo detectado
+    const tipoLabel = {
+      CEDULA_CIUDADANIA:'CC — Cédula',NIT:'NIT',CEDULA_EXTRANJERIA:'CE',
+      TARJETA_IDENTIDAD:'TI',PASAPORTE:'PP',PEP:'PEP',PPT:'PPT',NUIP:'NUIP','—':'—'
+    }[r.tipoDetectado]||r.tipoDetectado;
+    const tipoBdg = r.est==='ok'
+      ? `<span class="bdg" style="background:rgba(0,153,255,.12);color:var(--accent2)">${tipoLabel}</span>`
+      : `<span style="color:var(--text3);font-size:.75rem">${tipoLabel}</span>`;
+    tb+=`<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td>${bdg}</td>
+      <td>${tipoBdg}</td>
+      <td style="font-weight:600;color:var(--text)">${r.doc}</td>
+      <td style="color:var(--text)">${r.nom||'—'}</td>
+      <td>${r.email||'—'}</td>
+      <td style="color:var(--text3);font-size:.69rem">${r.err}</td>
+    </tr>`;
+  });
+  document.getElementById('tbody').innerHTML=tb;
+  document.getElementById('btn-proc').disabled=false;
+  toast(`✓ Proceso completado: ${results.length} registros`);
+}
+
+// ── Exportar ──────────────────────────────────────────────────────────────
+function bExp(){
+  return results.map((r,i)=>{
+    // Columnas fijas de la consulta DIAN
+    const base = {
+      'N°'                   : i + 1,
+      'Resultado'            : r.est==='ok' ? 'ENCONTRADO' : r.est==='no' ? 'NO ENCONTRADO' : 'SIN DATOS',
+      'Tipo Detectado'       : r.tipoDetectado || r.tipo || '',
+      'Número Documento'     : r.doc,
+      'Nombre o Razón Social': r.nom  || '',
+      'Correo Electrónico'   : r.email|| '',
+      'Error'                : r.err  || ''
+    };
+    // Añadir columnas extra del Excel original (las que no son el documento)
+    const extras = r.original || {};
+    return Object.assign({}, base, extras);
+  });
+}
+function expXls(){if(!results.length)return;const ws=XLSX.utils.json_to_sheet(bExp());const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Resultados DIAN');XLSX.writeFile(wb,`dian_${ds()}.xlsx`);toast('✓ Excel exportado');}
+function expCsv(){if(!results.length)return;const d=bExp();const hdr=Object.keys(d[0]).join(',');const rows=d.map(r=>Object.values(r).map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(','));const blob=new Blob(['\uFEFF'+[hdr,...rows].join('\n')],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dian_${ds()}.csv`;a.click();toast('✓ CSV exportado');}
+function ds(){const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function toast(msg,type='ok'){const w=document.getElementById('twc');const t=document.createElement('div');t.className='toast';const c={ok:'var(--accent)',err:'var(--err)',warn:'var(--warn)'};t.style.borderLeft=`3px solid ${c[type]||c.ok}`;t.textContent=msg;w.appendChild(t);setTimeout(()=>t.remove(),3800);}
+</script>
+</body>
+</html>
